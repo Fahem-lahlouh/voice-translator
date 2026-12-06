@@ -1,0 +1,14 @@
+# Glossaire de test
+ABC
+Jenkins
+Kubernetes
+API Gateway
+Confluence
+Grafana
+Talend
+PostgreSQL
+Kibana
+Elasticsearch
+Terraform
+OAuth
+Jira

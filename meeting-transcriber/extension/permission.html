@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Autoriser le micro — Transcripteur</title><link rel="stylesheet" href="ui.css"></head>
+<body class="page">
+  <h1>Autoriser le micro</h1>
+  <p>Pour transcrire <strong>vos</strong> interventions, l'extension doit pouvoir écouter votre micro
+    pendant les réunions que vous décidez de transcrire. Chrome ne peut poser cette question que dans
+    une page comme celle-ci ; elle n'est posée qu'une fois.</p>
+  <p class="hint">Le micro n'est utilisé que lorsque vous cliquez sur « Démarrer », jamais en dehors.
+    Le son ne quitte pas votre PC : il est envoyé au moteur local (127.0.0.1).</p>
+  <p><button id="ask" class="primary">Autoriser le micro</button></p>
+  <p id="result" aria-live="polite"></p>
+  <script src="permission.js"></script>
+</body>
+</html>

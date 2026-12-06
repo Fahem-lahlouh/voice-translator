@@ -1,0 +1,12 @@
+# Environnement Python, modèles téléchargés, configuration locale
+engine/.venv/
+engine/models/
+engine/config.json
+__pycache__/
+*.pyc
+*.part
+
+# Sorties de tests et de mesures
+test/out/
+bench/out/
+node_modules/

@@ -1,0 +1,9 @@
+# Moteur local du transcripteur de réunions — dépendances d'exécution.
+# Versions figées : testées ensemble (voir docs/tests.md).
+faster-whisper==1.2.1      # Whisper (CTranslate2), affinage avec glossaire — MIT
+ctranslate2==4.9.0
+onnxruntime==1.31.1        # Parakeet, voix (WeSpeaker), segmentation — MIT
+onnx-asr==0.12.0           # chargement de Parakeet TDT v3 en ONNX — MIT
+numpy==2.5.5
+websockets==17.4           # liaison avec l'extension (127.0.0.1 uniquement)
+av==18.1.1                 # conservation facultative de l'audio (Opus) ; 19.x incompatible avec faster-whisper 1.2.1

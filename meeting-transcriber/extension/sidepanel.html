@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Transcripteur de réunions</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="panel">
+  <header class="bar">
+    <div class="status" id="status" data-state="idle">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="statusText">Prêt</span>
+      <span id="timer" class="timer"></span>
+    </div>
+    <div class="engine" id="engine" title="État du moteur local">moteur : …</div>
+  </header>
+
+  <section class="controls">
+    <button id="btnStart" class="primary">● Démarrer</button>
+    <button id="btnPause" disabled>❚❚ Pause</button>
+    <button id="btnStop" class="danger" disabled>■ Arrêter</button>
+    <label class="toggle" title="Transcrire aussi votre micro (vos interventions)">
+      <input type="checkbox" id="micToggle" checked> Mon micro
+    </label>
+  </section>
+
+  <section class="meters" aria-label="Niveaux sonores">
+    <div class="meter"><span>Moi</span><div class="track"><div class="fill" id="lvlMe"></div></div></div>
+    <div class="meter"><span>Réunion</span><div class="track"><div class="fill" id="lvlOthers"></div></div></div>
+  </section>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <!-- Information des participants : affichée avant chaque démarrage -->
+  <dialog id="consentDlg">
+    <form method="dialog" class="consent">
+      <h2>Avant de démarrer</h2>
+      <p>Enregistrer ou transcrire une réunion sans prévenir les participants est
+        généralement interdit. Informez-les, par exemple avec ce message :</p>
+      <textarea id="consentMsg" rows="5" readonly></textarea>
+      <button type="button" id="copyConsent">Copier le message</button>
+      <label><input type="checkbox" id="consentCheck"> J'ai informé les participants de la transcription.</label>
+      <menu>
+        <button value="cancel">Annuler</button>
+        <button value="ok" id="consentOk" class="primary" disabled>Démarrer la transcription</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <main id="transcript" class="transcript" aria-live="polite">
+    <p class="empty" id="empty">Ouvrez l'onglet de votre réunion (Teams, Meet, Zoom…), cliquez sur l'icône
+      de l'extension, puis sur « Démarrer ».</p>
+  </main>
+
+  <footer class="foot">
+    <a href="history.html" target="_blank" id="linkHistory">Historique</a>
+    <a href="options.html" target="_blank">Réglages</a>
+    <span id="meetingTitle" class="muted"></span>
+  </footer>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

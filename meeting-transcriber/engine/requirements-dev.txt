@@ -1,0 +1,7 @@
+# Outils de mesure et de test (pas nécessaires pour utiliser l'extension).
+-r requirements.txt
+jiwer==4.0.0         # taux d'erreur de mots
+soundfile==0.14.0    # lecture/écriture audio des jeux de test
+scipy==1.18.1        # appariement des interlocuteurs (mesures de diarisation)
+pyarrow==26.0.1      # lecture des jeux de données publics (parquet)
+python-xlib==0.33    # test de bout en bout : vrai raccourci clavier sous Xvfb

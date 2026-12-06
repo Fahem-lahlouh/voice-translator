@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Réglages — Transcripteur de réunions</title><link rel="stylesheet" href="ui.css"></head>
+<body class="page">
+  <h1>Réglages</h1>
+  <p class="hint">Enregistrés sur ce PC uniquement. Tout le traitement est fait par le moteur local.</p>
+
+  <fieldset>
+    <legend>Moteur local</legend>
+    <div class="row">
+      <label>Port <input type="number" id="enginePort" min="1024" max="65535" style="width:7em"></label>
+      <label>Jeton (facultatif) <input type="password" id="token" style="width:14em"></label>
+      <button id="test">Tester la connexion</button>
+      <span id="testResult"></span>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fonctions</legend>
+    <label><input type="checkbox" id="transcription"> Transcription</label>
+    <label><input type="checkbox" id="summary"> Résumé automatique en fin de réunion
+      <span class="hint">(arrive à l'étape 3 : le réglage est déjà mémorisé)</span></label>
+    <label><input type="checkbox" id="keepAudio"> Conserver l'audio des réunions
+      <span class="hint">(désactivé par défaut ; ≈ 11 Mo par heure et par canal, supprimé avec la réunion)</span></label>
+    <label><input type="checkbox" id="refine"> Affiner la transcription
+      <span class="hint">(seconde passe plus précise sur le vocabulaire technique, en arrière-plan ; le texte s'améliore quelques secondes après l'affichage)</span></label>
+    <label><input type="checkbox" id="diarization"> Distinguer les autres participants entre eux</label>
+    <label><input type="checkbox" id="mic"> Transcrire mon micro</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Vous</legend>
+    <label>Votre prénom <input type="text" id="meName" maxlength="60"></label>
+    <p class="row"><button id="micPerm">Autoriser le micro</button>
+      <span class="hint">À faire une fois ; ouvre une page dédiée.</span></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Langues</legend>
+    <label><input type="checkbox" class="lang" value="fr"> Français</label>
+    <label><input type="checkbox" class="lang" value="en"> Anglais</label>
+    <p class="hint">La langue est détectée pour chaque intervention, parmi celles cochées.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Vocabulaire (applications, projets, sigles)</legend>
+    <p class="hint">Un terme par ligne. Après « | », les formes mal reconnues à corriger.
+      Un terme en majuscules (ex. <code>ABC</code>) est aussi un préfixe de ticket : « ABC 4512 » devient « ABC-4512 ».</p>
+    <textarea id="glossary" rows="10" placeholder="Kubernetes | cube air nettes&#10;ServiceNow&#10;ABC"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>Information des participants</legend>
+    <label><input type="checkbox" id="askConsent"> Me demander de confirmer que les participants sont informés, avant chaque démarrage</label>
+    <label>Message à copier dans la conversation de la réunion
+      <textarea id="consentMessage" rows="4"></textarea></label>
+  </fieldset>
+
+  <p class="row"><button id="save" class="primary">Enregistrer</button> <span id="saved"></span></p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

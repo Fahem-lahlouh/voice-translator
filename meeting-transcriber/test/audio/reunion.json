@@ -1,0 +1,198 @@
+{
+ "duration": 89.18,
+ "me": "Said",
+ "turns": [
+  {
+   "speaker": "Tanguy",
+   "me": false,
+   "start": 1.0,
+   "end": 4.756,
+   "text": "Bonjour à tous. On commence par le point sur le sprint.",
+   "terms": [],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Tanguy",
+   "me": false,
+   "start": 5.456,
+   "end": 10.164,
+   "text": "Est-ce que le ticket ABC-4512 a été livré en intégration ?",
+   "terms": [
+    "ABC-4512"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Said",
+   "me": true,
+   "start": 10.864,
+   "end": 15.717,
+   "text": "Oui, il a été livré et testé. Le pipeline Jenkins est passé au vert.",
+   "terms": [
+    "Jenkins"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Reda",
+   "me": false,
+   "start": 16.417,
+   "end": 20.352,
+   "text": "Je vais faire les tests en préproduction sur Kubernetes demain matin.",
+   "terms": [
+    "Kubernetes"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Inès",
+   "me": false,
+   "start": 21.052,
+   "end": 24.663,
+   "text": "Attention, il y a une fuite mémoire dans le microservice de facturation.",
+   "terms": [
+    "microservice"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Tanguy",
+   "me": false,
+   "start": 25.363,
+   "end": 29.276,
+   "text": "Said, tu peux redémarrer le pod de l'API Gateway avant midi ?",
+   "terms": [
+    "API Gateway"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Said",
+   "me": true,
+   "start": 29.976,
+   "end": 33.888,
+   "text": "Oui, je m'en occupe, et je mets à jour la page Confluence.",
+   "terms": [
+    "Confluence"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Alan",
+   "me": false,
+   "start": 34.588,
+   "end": 38.454,
+   "text": "Can you check the Grafana dashboard for the payment service latency?",
+   "terms": [
+    "Grafana"
+   ],
+   "lang": "en"
+  },
+  {
+   "speaker": "Reda",
+   "me": false,
+   "start": 39.154,
+   "end": 43.717,
+   "text": "Le batch Talend plante à cause d'un timeout sur la base PostgreSQL.",
+   "terms": [
+    "Talend",
+    "PostgreSQL"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Inès",
+   "me": false,
+   "start": 44.417,
+   "end": 48.562,
+   "text": "Les logs sont dans Kibana, regarde l'index Elasticsearch de la prod.",
+   "terms": [
+    "Kibana",
+    "Elasticsearch"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Alan",
+   "me": false,
+   "start": 49.261,
+   "end": 56.332,
+   "text": "The hotfix for ticket ABC-4520 is merged into the release branch.",
+   "terms": [
+    "ABC-4520"
+   ],
+   "lang": "en"
+  },
+  {
+   "speaker": "Tanguy",
+   "me": false,
+   "start": 57.032,
+   "end": 61.316,
+   "text": "Très bien. On décide de livrer la version 2.4 vendredi.",
+   "terms": [
+    "2.4"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Said",
+   "me": true,
+   "start": 62.016,
+   "end": 65.209,
+   "text": "Je m'engage à livrer le correctif avant jeudi soir.",
+   "terms": [],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Reda",
+   "me": false,
+   "start": 65.909,
+   "end": 69.566,
+   "text": "Et qui s'occupe de la migration Terraform du cluster de recette ?",
+   "terms": [
+    "Terraform"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Tanguy",
+   "me": false,
+   "start": 70.266,
+   "end": 73.876,
+   "text": "On n'a pas encore de responsable, on en reparle lundi.",
+   "terms": [],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Inès",
+   "me": false,
+   "start": 74.576,
+   "end": 79.348,
+   "text": "Dernier point : le jeton OAuth expire trop vite sur l'application mobile.",
+   "terms": [
+    "OAuth"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Said",
+   "me": true,
+   "start": 80.048,
+   "end": 83.647,
+   "text": "Je crée une sous-tâche dans Jira et je l'assigne à Reda.",
+   "terms": [
+    "Jira"
+   ],
+   "lang": "fr"
+  },
+  {
+   "speaker": "Tanguy",
+   "me": false,
+   "start": 84.347,
+   "end": 87.476,
+   "text": "Parfait, merci à tous, bonne journée.",
+   "terms": [],
+   "lang": "fr"
+  }
+ ]
+}
