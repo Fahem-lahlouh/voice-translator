@@ -37,6 +37,13 @@
         "mac": "Command+Shift+Y"
       },
       "description": "Ouvrir la fenêtre du doublage vocal pour l'onglet affiché"
+    },
+    "basculer-doublage": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Démarrer ou arrêter le doublage de l'onglet affiché (marche aussi dans les fenêtres pop-up sans barre d'outils)"
     }
   },
   "options_page": "options.html",

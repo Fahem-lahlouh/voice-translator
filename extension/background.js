@@ -343,5 +343,69 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   await injectAdapter(tabId);
 });
 
+// ------------------------------------------------ raccourci démarrer / arrêter
+
+// Certaines formations (Brainshark, SCORM…) s'ouvrent dans une fenêtre pop-up
+// sans barre d'outils : l'icône de l'extension n'y existe pas. Ce raccourci
+// lance ou arrête le doublage de l'onglet affiché sans passer par l'icône.
+// Chrome accorde l'autorisation activeTab à l'onglet au moment de l'appui.
+const TOGGLE_COMMAND = 'basculer-doublage';
+
+// Exécutée DANS la page : petit message en haut à droite, isolé du site
+// (Shadow DOM), qui disparaît tout seul.
+function showToast(text, isError) {
+  const id = 'doublage-vocal-toast';
+  document.getElementById(id)?.remove();
+  const host = document.createElement('div');
+  host.id = id;
+  host.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;';
+  const root = host.attachShadow({ mode: 'closed' });
+  const box = document.createElement('div');
+  box.textContent = text;
+  box.setAttribute('role', 'status');
+  box.style.cssText = `max-width:360px;padding:12px 16px;border-radius:8px;font:15px/1.4 system-ui,sans-serif;
+    color:#fff;background:${isError ? '#b42318' : '#1a7f37'};box-shadow:0 4px 16px rgba(0,0,0,.3);`;
+  root.append(box);
+  document.documentElement.append(host);
+  setTimeout(() => host.remove(), isError ? 9000 : 4000);
+}
+
+async function toast(tabId, text, isError = false) {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, func: showToast, args: [text, isError] });
+  } catch (_) { /* page protégée : la pastille de l'icône reste le seul signal */ }
+}
+
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+async function toggleFromShortcut(tab) {
+  if (!tab || !Number.isInteger(tab.id)) return;
+  const st = await currentState();
+  if (st.running && st.tabId === tab.id) {
+    await stop();
+    await toast(tab.id, 'Doublage arrêté.');
+    return;
+  }
+  const res = await start(tab.id);
+  if (!res.ok) {
+    await toast(tab.id, res.error, true);
+    return;
+  }
+  await toast(tab.id, 'Doublage démarré. Alt+Maj+D pour arrêter.');
+  // Le serveur local répond en général en moins d'une seconde.
+  for (let i = 0; i < 8; i++) {
+    await sleep(500);
+    const now = await currentState();
+    if (!now.running) return;
+    if (now.server.connected) return;
+  }
+  await toast(tab.id, 'Serveur local injoignable : lancez scripts\\demarrer-serveur.bat. '
+    + 'Le doublage commencera dès qu\'il répondra.', true);
+}
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === TOGGLE_COMMAND) toggleFromShortcut(tab).catch((err) => console.error('[doublage]', err));
+});
+
 chrome.runtime.onStartup.addListener(() => setBadge('arret'));
 chrome.runtime.onInstalled.addListener(() => setBadge('arret'));
