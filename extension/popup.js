@@ -2,6 +2,9 @@
 // n'interrompt pas la traduction.
 
 import { loadSettings, saveSettings } from './lib/settings.js';
+import * as store from './lib/store.js';
+import { buildExport, formatTime, languageChoices, saveFile } from './lib/transcript.js';
+import { videoIdentity } from './lib/videoid.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -201,6 +204,11 @@ function renderSettings() {
   $('target').value = settings.target;
   $('subtitlesEnglish').disabled = !settings.subtitles;
   $('oRate').textContent = `× ${settings.rate.toFixed(2).replace('.', ',')}`;
+  $('videoRate').value = settings.videoRate;
+  $('oVideoRate').textContent = `× ${settings.videoRate.toFixed(2).replace('.', ',')}`;
+  for (const b of document.querySelectorAll('.presets button')) {
+    b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.rate) - settings.videoRate) < 0.001));
+  }
   $('oOrig').textContent = `${Math.round(settings.originalVolume * 100)} %`;
   $('oFr').textContent = `${Math.round(settings.frenchVolume * 100)} %`;
 }
@@ -239,6 +247,76 @@ async function refresh() {
   render();
 }
 
+// --------------------------------------------------- vitesse de la vidéo
+
+let rateTimer = null;
+let ratePending = null;
+
+// Appliquée tout de suite à la vidéo de cet onglet (sans pause ni reprise),
+// et mémorisée pour les vidéos suivantes.
+function setVideoRate(rate) {
+  settings = { ...settings, videoRate: rate };
+  renderSettings();
+  ratePending = rate;
+  if (rateTimer) return; // le curseur envoie beaucoup d'événements : un envoi toutes les 80 ms suffit
+  rateTimer = setTimeout(async () => {
+    rateTimer = null;
+    const r = ratePending;
+    settings = await saveSettings({ videoRate: r });
+    const res = currentTab ? await sw('ui:setVideoRate', { tabId: currentTab.id, rate: r }) : null;
+    const info = $('videoRateInfo');
+    info.hidden = !(res && res.ok === false);
+    info.textContent = res && res.error ? `${res.error} La vitesse est retenue pour la prochaine vidéo doublée.` : '';
+  }, 80);
+}
+
+// ---------------------------------------------- télécharger la transcription
+
+let dlVideo = null;
+let dlSegments = [];
+
+function videoIdForTab() {
+  if (state && state.running && currentTab && state.tabId === currentTab.id && state.library && state.library.videoId) {
+    return state.library.videoId;
+  }
+  return currentTab && currentTab.url ? videoIdentity(currentTab.url).id : null;
+}
+
+async function loadDownload() {
+  const id = videoIdForTab();
+  dlVideo = id ? await store.getVideo(id).catch(() => null) : null;
+  dlSegments = dlVideo ? await store.getSegments(dlVideo.id).catch(() => []) : [];
+  const has = dlSegments.length > 0;
+  const last = has ? dlSegments[dlSegments.length - 1].end : 0;
+  $('dlInfo').textContent = has
+    ? `« ${dlVideo.title} » — ${dlSegments.length} phrase(s), jusqu'à ${formatTime(last)}.`
+    : 'Aucune transcription enregistrée pour cette page. Lancez le doublage : les phrases '
+      + 's\'enregistrent au fil de la lecture (voir aussi « Ma bibliothèque »).';
+  for (const b of document.querySelectorAll('.formats button')) b.disabled = !has;
+  const box = $('dlLangs');
+  box.querySelectorAll('label').forEach((l) => l.remove());
+  const choices = languageChoices(dlVideo || { sourceLang: settings.source });
+  let chosen = settings.exportLang;
+  if (!choices.some((c) => c.value === chosen)) chosen = chosen === 'origine' || chosen === 'en' ? choices[1].value : 'bilingue';
+  for (const c of choices) {
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'radio', name: 'dlLang', value: c.value, checked: c.value === chosen });
+    input.addEventListener('change', () => update({ exportLang: c.value }));
+    const label = document.createElement('label');
+    label.append(input, c.label);
+    box.append(label);
+  }
+}
+
+async function download(format) {
+  const lang = (document.querySelector('input[name="dlLang"]:checked') || {}).value || 'bilingue';
+  // Relu au moment du clic : les phrases arrivées entre-temps sont incluses.
+  dlSegments = await store.getSegments(dlVideo.id);
+  const file = buildExport(dlVideo, dlSegments, lang, format);
+  saveFile(file);
+  $('dlDone').textContent = `Enregistré dans vos téléchargements : ${file.name}`;
+}
+
 function bind() {
   $('start').addEventListener('click', () => withBusy(async () => {
     if (!currentTab) return { ok: false, error: 'Onglet actif introuvable.' };
@@ -261,6 +339,16 @@ function bind() {
   }
   for (const id of ['rate', 'originalVolume', 'frenchVolume']) {
     $(id).addEventListener('input', (e) => update({ [id]: Number(e.target.value) }));
+  }
+  $('videoRate').addEventListener('input', (e) => setVideoRate(Number(e.target.value)));
+  for (const b of document.querySelectorAll('.presets button')) {
+    b.addEventListener('click', () => setVideoRate(Number(b.dataset.rate)));
+  }
+  $('dlBox').addEventListener('toggle', () => { if ($('dlBox').open) loadDownload(); });
+  for (const b of document.querySelectorAll('.formats button')) {
+    b.addEventListener('click', () => download(b.dataset.fmt).catch((err) => {
+      $('dlDone').textContent = `Téléchargement impossible : ${err.message || err}`;
+    }));
   }
   $('voice').addEventListener('change', (e) => update({ voice: e.target.value }));
   $('source').addEventListener('change', (e) => update({ source: e.target.value }));

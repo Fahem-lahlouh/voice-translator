@@ -40,6 +40,8 @@ def _parser() -> argparse.ArgumentParser:
     g.add_argument("--diagnostic", metavar="RAPPORT",
                    help="vérification complète du PC, rapport écrit dans ce fichier")
     p.add_argument("--sans-resume", action="store_true", help="avec --diagnostic : ne pas mesurer le résumé")
+    p.add_argument("--vitesse-video", type=float, default=1.0,
+                   help="avec --self-test : vitesse de lecture simulée (fichier déjà ralenti ou accéléré)")
     p.add_argument("--out", help="avec --self-test : fichier WAV français à écrire")
     p.add_argument("--glossary", help="avec --self-test : glossaire JSON "
                    "(défaut : extension/glossaire-defaut.json)")
@@ -138,7 +140,8 @@ def _decode_any_16k(path: str):
     return np.concatenate(chunks).astype(np.float32)
 
 
-def cmd_self_test(cfg, wav_path: str, out_path: str | None, glossary_path: str | None) -> int:
+def cmd_self_test(cfg, wav_path: str, out_path: str | None, glossary_path: str | None,
+                  video_rate: float = 1.0) -> int:
     """Chaîne complète hors navigateur, avec les vrais moteurs."""
     import json as _json
 
@@ -176,7 +179,7 @@ def cmd_self_test(cfg, wav_path: str, out_path: str | None, glossary_path: str |
         chunks.append((time.monotonic(), _json.loads(data[4:4 + n]), data[4 + n:]))
 
     sess = Session(engines, cfg, send_json, send_binary)
-    sess.start(1, Settings(voice=cfg.default_voice, glossary=glossary))
+    sess.start(1, Settings(voice=cfg.default_voice, glossary=glossary, video_rate=video_rate))
     t_start = time.monotonic()
     pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2")
     step = 1600  # 100 ms, au rythme du temps réel
@@ -324,7 +327,7 @@ def main(argv=None) -> int:
             os.path.abspath(__file__)))), "extension", "glossaire-defaut.json")
         gl = None if args.no_glossary else (args.glossary or (
             default_gl if os.path.exists(default_gl) else None))
-        return cmd_self_test(cfg, args.self_test, args.out, gl)
+        return cmd_self_test(cfg, args.self_test, args.out, gl, args.vitesse_video)
     if args.bench:
         return cmd_bench(cfg)
     if args.diagnostic:

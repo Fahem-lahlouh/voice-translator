@@ -86,7 +86,7 @@ def parse_settings(raw: dict, base: Optional[Settings] = None) -> Settings:
         if raw["voice"] not in VOICES:
             raise ValueError("voix inconnue")
         s.voice = raw["voice"]
-    for key, attr, lo, hi in (("rate", "rate", 0.6, 1.8), ("videoRate", "video_rate", 0.25, 4.0)):
+    for key, attr, lo, hi in (("rate", "rate", 0.5, 1.8), ("videoRate", "video_rate", 0.25, 4.0)):
         if key in raw:
             v = raw[key]
             if not isinstance(v, (int, float)) or isinstance(v, bool) or not (lo <= v <= hi):
@@ -218,8 +218,11 @@ class Session:
         target = base
         if self.cfg.adaptive_segments and self._asr_call_ema is not None:
             target = min(8.0, max(base, 3.5 * self._asr_call_ema))
-        self.segmenter.soft_max_s = target
-        self.segmenter.hard_max_s = target + 2.5
+        # Vidéo ralentie : la même quantité de parole dure plus longtemps.
+        scale = min(2.0, max(1.0, 1.0 / max(0.25, self.settings.video_rate)))
+        self.segmenter.time_scale = scale
+        self.segmenter.soft_max_s = target * scale
+        self.segmenter.hard_max_s = (target + 2.5) * scale
 
     def reset(self, epoch: int) -> None:
         """Jette tout le travail en cours (changement de vidéo, saut, pause)."""

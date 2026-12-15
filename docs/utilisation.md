@@ -31,7 +31,8 @@ traitement continue. La pastille sur l'icône indique l'état : `FR` (en cours),
 | Réglage | Détail |
 | --- | --- |
 | **Voix française** | `siwis` (féminine) par défaut ; `upmc` ajoute Jessica et Pierre (`scripts\telecharger-voix.bat`). Le bouton **Tester** lit une phrase. |
-| **Vitesse de la voix** | 0,8 × à 1,5 ×. Une voix un peu plus rapide réduit le retard. |
+| **Vitesse de la vidéo** | 0,5 × à 2 × (curseur ou boutons 0,5× · 0,75× · 1× · 1,25× · 1,5×). Appliquée **tout de suite**, sans pause ni redémarrage, et **mémorisée** : elle est réappliquée à chaque nouvelle vidéo ou leçon doublée. La hauteur de la voix d'origine est conservée. |
+| **Vitesse de la voix française** | 0,5 × à 1,5 ×, mémorisée. S'applique dès la phrase suivante (les phrases déjà prêtes gardent leur vitesse). Une voix lente prend plus de retard : combinez-la avec une vidéo ralentie. |
 | **Volume de la voix originale** | 0 à 100 %. **N'affecte pas la traduction** (voir ci-dessous). 20 % est un bon compromis : on garde l'intonation et les bruits de l'écran sans gêner. |
 | **Volume de la voix française** | 0 à 150 %. |
 | **Baisser encore l'original pendant que la voix française parle** | Atténuation supplémentaire pendant chaque phrase française. |
@@ -73,8 +74,9 @@ options). On y trouve :
   aller à ce moment de la vidéo, copier une phrase ou une sélection,
   **corriger une traduction** (c'est la version corrigée qui sera lue
   ensuite) et **ajouter une note** ;
-* **les exports** : texte, Markdown, PDF (via l'impression de Chrome :
-  « Enregistrer au format PDF »), sous-titres SRT français ou bilingues, JSON ;
+* **le téléchargement de la transcription** (langue au choix, puis TXT, HTML,
+  PDF ou SRT, voir ci-dessous), ainsi que Markdown et JSON complets (deux
+  langues et notes) ;
 * **la recherche d'une phrase dans toute la bibliothèque**.
 
 « Aller à ce moment » : si la vidéo est en cours de doublage dans un onglet,
@@ -229,10 +231,48 @@ Le glossaire par défaut fourni couvre le vocabulaire TIBCO de base.
 * **Changement de vitesse** → transmis au serveur, qui adapte le débit de la
   voix française.
 
-## Raccourci clavier
+## Télécharger la transcription
 
-`Ctrl+Maj+Y` ouvre la fenêtre de l'extension pour l'onglet affiché.
-Modifiable dans `chrome://extensions/shortcuts`.
+Dans la fenêtre de l'extension, ouvrez **« Télécharger la transcription »** :
+
+1. choisissez la langue : **Français**, **Anglais (langue d'origine)** ou
+   **Français et anglais** ;
+2. cliquez sur un format : le fichier est enregistré aussitôt dans votre
+   dossier Téléchargements.
+
+| Format | Contenu |
+| --- | --- |
+| **TXT** | Texte simple, une phrase par ligne avec son heure `[00:01:12]`. S'ouvre dans le Bloc-notes. |
+| **HTML** | Page agréable à lire dans le navigateur. Sur YouTube, chaque heure est un lien vers ce moment de la vidéo. |
+| **PDF** | Document A4 prêt à consulter ou imprimer, pages numérotées. |
+| **SRT** | Sous-titres horodatés, utilisables dans un lecteur vidéo (VLC…). |
+
+En **bilingue**, chaque phrase anglaise est suivie de sa traduction
+française (phrases alternées, avec l'heure) ; en SRT, les deux langues
+s'affichent ensemble. Vos notes figurent dans les TXT, HTML et PDF, et vos
+corrections de traduction sont prises en compte.
+
+Le nom du fichier est formé du titre, de la langue et de la date, par
+exemple `TIBCO-BusinessWorks-Foundation_bilingue_2026-12-15.pdf`.
+
+Ce qui est téléchargé : les phrases **déjà doublées** de la vidéo de
+l'onglet (elles sont enregistrées au fil de la lecture dans la
+bibliothèque). Le même choix existe dans « Ma bibliothèque » pour toutes
+vos vidéos. Rien n'est écrit sur le disque sans votre clic.
+
+> Pour une vidéo en anglais, « anglais » et « langue d'origine » sont le
+> même texte : un seul choix est proposé.
+
+## Raccourcis clavier
+
+* `Ctrl+Maj+Y` ouvre la fenêtre de l'extension pour l'onglet affiché.
+* `Alt+Maj+D` démarre ou arrête le doublage de l'onglet affiché, sans
+  ouvrir la fenêtre. Utile pour les cours qui s'ouvrent dans une fenêtre
+  pop-up sans barre d'outils (Brainshark, SCORM…), où l'icône n'apparaît pas.
+  Un petit message confirme le démarrage, l'arrêt, ou signale que le serveur
+  local ne répond pas.
+
+Modifiables dans `chrome://extensions/shortcuts`.
 
 ## Arrêter proprement
 

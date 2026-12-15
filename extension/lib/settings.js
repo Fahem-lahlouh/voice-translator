@@ -13,6 +13,7 @@ export const DEFAULTS = Object.freeze({
   target: 'fr',
   voice: 'siwis',
   rate: 1.0, // vitesse de la voix française
+  videoRate: 1.0, // vitesse de lecture de la vidéo (appliquée par l'extension)
   originalVolume: 0.2, // 0..1 : voix originale entendue (la capture n'est pas affectée)
   frenchVolume: 1.0, // 0..1.5
   duck: true, // baisser encore l'original pendant que la voix française parle
@@ -27,10 +28,12 @@ export const DEFAULTS = Object.freeze({
   contentMode: 'auto', // auto = détecté d'après le site
   saveSessions: true, // bibliothèque locale : phrases traduites enregistrées sur ce PC
   syncPlayback: true, // phrases déjà traduites jouées pile au bon moment
+  exportLang: 'bilingue', // dernière langue choisie pour télécharger la transcription
 });
 
 const LIMITS = {
-  rate: [0.7, 1.6],
+  rate: [0.5, 1.6],
+  videoRate: [0.5, 2],
   originalVolume: [0, 1],
   frenchVolume: [0, 1.5],
   serverPort: [1024, 65535],
@@ -54,6 +57,7 @@ export function sanitize(raw) {
   }
   s.serverPort = Math.round(s.serverPort);
   if (!CONTENT_MODES.includes(s.contentMode)) s.contentMode = 'auto';
+  if (!['fr', 'en', 'origine', 'bilingue'].includes(s.exportLang)) s.exportLang = 'bilingue';
   return s;
 }
 

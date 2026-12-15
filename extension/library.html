@@ -102,17 +102,20 @@
       <label class="grow">Chercher dans la transcription
         <input type="search" id="tq" autocomplete="off">
       </label>
-      <label>Exporter
+      <label>Langue
+        <select id="exportLang"></select>
+      </label>
+      <label>Format
         <select id="exportFmt">
-          <option value="">Choisir un format…</option>
-          <option value="txt">Texte (.txt)</option>
-          <option value="md">Markdown (.md)</option>
-          <option value="pdf">PDF (impression)</option>
-          <option value="srt">Sous-titres français (.srt)</option>
-          <option value="srt2">Sous-titres bilingues (.srt)</option>
-          <option value="json">JSON (.json)</option>
+          <option value="txt">TXT — texte simple</option>
+          <option value="html">HTML — page agréable à lire</option>
+          <option value="pdf">PDF — à consulter ou imprimer</option>
+          <option value="srt">SRT — sous-titres horodatés</option>
+          <option value="md">Markdown — complet, avec notes</option>
+          <option value="json">JSON — complet, avec notes</option>
         </select>
       </label>
+      <button type="button" id="exportGo" class="primary">Télécharger la transcription</button>
       <button type="button" id="copySel" disabled>Copier la sélection</button>
       <button type="button" id="openVideo">Ouvrir la vidéo</button>
       <button type="button" id="deleteVideo" class="danger">Supprimer</button>

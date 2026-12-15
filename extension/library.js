@@ -3,12 +3,12 @@
 
 import {
   fileName, formatDuration, formatTime, matches, normalize, summaryToMarkdown, toClipboard, toJson, toMarkdown,
-  toSrt, toTxt,
 } from './lib/exporters.js';
-import { detectContentMode } from './lib/settings.js';
+import { detectContentMode, loadSettings, saveSettings } from './lib/settings.js';
 import * as store from './lib/store.js';
 import { extractiveSummary, supportFor } from './lib/summary.js';
 import { connectTool } from './lib/toolclient.js';
+import { buildExport, languageChoices, saveFile } from './lib/transcript.js';
 
 const $ = (id) => document.getElementById(id);
 const LANGS = { en: 'Anglais', fr: 'Français' };
@@ -180,6 +180,7 @@ async function openVideo(id) {
   current = await store.getVideo(id);
   if (!current) { note('Cette vidéo n\'existe plus dans la bibliothèque.', 'error'); location.hash = ''; return; }
   selected.clear();
+  await fillExportLangs();
   await loadSegments();
   // Pendant un doublage en cours, la transcription se complète toute seule.
   refreshTimer = setInterval(async () => {
@@ -291,20 +292,32 @@ async function seek(video, time) {
   }
 }
 
+// Langues proposées pour le téléchargement (la dernière choisie est retenue).
+async function fillExportLangs() {
+  const sel = $('exportLang');
+  const { exportLang } = await loadSettings();
+  const choices = languageChoices(current);
+  sel.textContent = '';
+  for (const c of choices) sel.append(el('option', { value: c.value, text: c.label }));
+  sel.value = choices.some((c) => c.value === exportLang) ? exportLang : 'bilingue';
+  syncExportControls();
+}
+
+function syncExportControls() {
+  // Markdown et JSON contiennent tout (deux langues et notes).
+  $('exportLang').disabled = ['md', 'json'].includes($('exportFmt').value);
+}
+
 function exportAs(fmt) {
   if (!current) return;
   const title = current.title;
-  if (fmt === 'txt') download(fileName(title, 'txt'), toTxt(current, segments), 'text/plain');
-  else if (fmt === 'md') download(fileName(title, 'md'), toMarkdown(current, segments), 'text/markdown');
-  else if (fmt === 'srt') download(fileName(title, 'fr.srt'), toSrt(segments, 'fr'), 'application/x-subrip');
-  else if (fmt === 'srt2') download(fileName(title, 'bilingue.srt'), toSrt(segments, 'bilingue'), 'application/x-subrip');
+  const lang = $('exportLang').value || 'bilingue';
+  if (['txt', 'html', 'pdf', 'srt'].includes(fmt)) {
+    const file = buildExport(current, segments, lang, fmt);
+    saveFile(file);
+    note(`Enregistré dans vos téléchargements : ${file.name}`, 'ok');
+  } else if (fmt === 'md') download(fileName(title, 'md'), toMarkdown(current, segments), 'text/markdown');
   else if (fmt === 'json') download(fileName(title, 'json'), toJson(current, segments), 'application/json');
-  else if (fmt === 'pdf') {
-    $('tq').value = '';
-    renderSegments();
-    note('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».', 'info');
-    setTimeout(() => window.print(), 300);
-  }
 }
 
 // ---------------------------------------------------------------- résumés
@@ -492,7 +505,9 @@ for (const id of ['q', 'sort', 'site', 'lang']) $(id).addEventListener('input', 
 $('tq').addEventListener('input', renderSegments);
 let gTimer = null;
 $('gq').addEventListener('input', () => { clearTimeout(gTimer); gTimer = setTimeout(globalSearch, 250); });
-$('exportFmt').addEventListener('change', (e) => { exportAs(e.target.value); e.target.value = ''; });
+$('exportFmt').addEventListener('change', syncExportControls);
+$('exportLang').addEventListener('change', (e) => saveSettings({ exportLang: e.target.value }));
+$('exportGo').addEventListener('click', () => exportAs($('exportFmt').value));
 $('copySel').addEventListener('click', () => copy(segments.filter((s) => selected.has(s.id))));
 $('openVideo').addEventListener('click', () => current && seek(current, current.lastPosition || 0));
 $('deleteVideo').addEventListener('click', () => current && removeVideo(current));

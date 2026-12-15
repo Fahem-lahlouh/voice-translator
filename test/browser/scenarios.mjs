@@ -841,16 +841,23 @@ TESTS.bibliothequeui = async () => {
 
     // Exports réels (téléchargements).
     const exported = {};
-    for (const fmt of ['txt', 'md', 'srt', 'srt2', 'json']) {
-      const [dl] = await Promise.all([page.waitForEvent('download'), page.selectOption('#exportFmt', fmt)]);
-      exported[fmt] = { name: dl.suggestedFilename(), text: fs.readFileSync(await dl.path(), 'utf8') };
+    for (const [key, lang, fmt] of [['txt', 'bilingue', 'txt'], ['md', 'bilingue', 'md'], ['srt', 'fr', 'srt'],
+      ['srt2', 'bilingue', 'srt'], ['json', 'bilingue', 'json'], ['html', 'en', 'html'], ['pdf', 'fr', 'pdf']]) {
+      await page.selectOption('#exportFmt', fmt);
+      if (!(await page.locator('#exportLang').isDisabled())) await page.selectOption('#exportLang', lang);
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportGo')]);
+      exported[key] = { name: dl.suggestedFilename(), text: fs.readFileSync(await dl.path(), fmt === 'pdf' ? 'latin1' : 'utf8'),
+        path: await dl.path() };
     }
-    const ok = /EN : Hello everyone/.test(exported.txt.text) && /Point important/.test(exported.txt.text)
+    const pdfText = execFileSync('pdftotext', ['-enc', 'UTF-8', exported.pdf.path, '-']).toString();
+    const ok = /EN : Hello everyone/.test(exported.txt.text) && /Note : Point important/.test(exported.txt.text)
       && /### 00:00:05/.test(exported.md.text)
-      && /^1\n00:00:05,000 --> 00:00:07,500\nBonjour à tous et bienvenue/.test(exported.srt.text)
-      && /Hello everyone/.test(exported.srt2.text)
-      && JSON.parse(exported.json.text).phrases.length === 2;
-    H.record('exports TXT, Markdown, SRT (français et bilingue), JSON', ok,
+      && /^\uFEFF?1\r\n00:00:05,000 --> 00:00:07,500\r\nBonjour à tous et bienvenue/.test(exported.srt.text)
+      && /Hello everyone, welcome to this course\.\nBonjour à tous/.test(exported.srt2.text)
+      && JSON.parse(exported.json.text).phrases.length === 2
+      && /<p class="src" lang="en">Hello everyone/.test(exported.html.text) && !/Bonjour/.test(exported.html.text)
+      && /Bonjour à tous et bienvenue dans ce cours\./.test(pdfText) && /Note : Point important/.test(pdfText);
+    H.record('téléchargements : TXT, HTML, PDF, SRT (par langue), Markdown, JSON', ok,
       Object.values(exported).map((e) => e.name).join(', '));
 
     // Impression (PDF) : seule la transcription est imprimée.
@@ -1000,6 +1007,114 @@ TESTS.resume = async () => {
     H.record('export du résumé en Markdown', /^# Résumé — /.test(md) && /IA locale/.test(md) && /Résumé express/.test(md),
       dl.suggestedFilename());
   } finally { await ctx.close(); await server.stop(); }
+};
+
+// Vitesse de la vidéo et de la voix réglées depuis la vraie fenêtre de
+// l'extension, puis téléchargement de la transcription depuis cette fenêtre.
+TESTS.vitesses = async () => {
+  const S = await session();
+  const dlDir = path.join(OUT, 'telechargements');
+  fs.rmSync(dlDir, { recursive: true, force: true });
+  fs.mkdirSync(dlDir, { recursive: true });
+  const video = () => S.page.evaluate(() => {
+    const v = document.getElementById('v');
+    return { rate: v.playbackRate, paused: v.paused, t: v.currentTime };
+  });
+  const savedSettings = () => S.sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings);
+  try {
+    let popup = await S.popup();
+    await startDubbing(S, popup);
+    await instrument(S);
+    await waitReady(S);
+    await S.page.evaluate(() => document.getElementById('play').click());
+    await waitSegment(S, { minFr: 2, timeout: 120000 });
+
+    // 1. Vitesse de la vidéo : 0,5×, tout de suite, sans pause.
+    popup = await S.popup();
+    const t0 = Date.now();
+    await popup.evaluate('document.querySelector(\'.presets button[data-rate="0.5"]\').click(); return true;');
+    const appliedAt = await H.waitFor('vitesse appliquée à la vidéo', async () => ((await video()).rate === 0.5 ? Date.now() : false),
+      { timeout: 5000, step: 30 });
+    const a = await video();
+    await H.sleep(2000);
+    const b = await video();
+    const adv = b.t - a.t;
+    H.record('vidéo à 0,5× tout de suite, sans pause ni redémarrage', !b.paused && adv > 0.7 && adv < 1.3 && appliedAt - t0 < 1000,
+      `appliquée en ${appliedAt - t0} ms ; ${adv.toFixed(2)} s de vidéo lues en 2 s`);
+    H.record('vitesse de la vidéo mémorisée', (await savedSettings()).videoRate === 0.5);
+    const n0 = (await seen(S)).length;
+    await waitSegment(S, { minFr: n0 + 2, timeout: 150000 });
+    H.record('doublage toujours actif à 0,5×', true, `${(await seen(S)).length - n0} nouvelle(s) phrase(s)`);
+
+    // 2. Vitesse de la voix française : 0,5×.
+    await popup.evaluate(`const r = document.getElementById('rate'); r.value = '0.5';
+      r.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
+    await H.sleep(800);
+    const n1 = (await seen(S)).length;
+    await waitSegment(S, { minFr: n1 + 1, timeout: 150000 });
+    const st = await S.state();
+    H.record('voix française à 0,5× acceptée par le serveur, mémorisée', (await savedSettings()).rate === 0.5 && !st.error,
+      st.error ? st.error.message : '');
+
+    // 3. Vidéo suivante (rechargement) : la vitesse retenue est réappliquée.
+    await S.page.reload();
+    await H.sleep(1500);
+    await S.page.evaluate(() => document.getElementById('play').click());
+    const re = await H.waitFor('vitesse réappliquée', async () => ((await video()).rate === 0.5 ? true : false), { timeout: 8000 })
+      .catch(() => false);
+    H.record('vitesse mémorisée réappliquée à la vidéo suivante', re, `vitesse lue : ${(await video()).rate}`);
+    await H.sleep(12000); // quelques phrases de plus
+
+    // 4. Télécharger la transcription depuis la vraie fenêtre de l'extension.
+    const cdp = await H.browserCdp();
+    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir, eventsEnabled: true });
+    const files = {};
+    for (const [lang, fmt] of [['bilingue', 'txt'], ['bilingue', 'html'], ['bilingue', 'pdf'], ['bilingue', 'srt'], ['fr', 'txt'], ['en', 'srt']]) {
+      popup = await S.popup();
+      await popup.evaluate('document.getElementById("dlBox").open = true; return true;');
+      await H.waitFor('transcription chargée', () => popup.evaluate(
+        'return !!document.querySelector(\'input[name="dlLang"]\') && !document.querySelector(".formats button").disabled;'), { timeout: 8000 });
+      const before = new Set(fs.readdirSync(dlDir));
+      await popup.evaluate(`document.querySelector('input[name="dlLang"][value="${lang}"]').click();
+        document.querySelector('.formats button[data-fmt="${fmt}"]').click(); return true;`);
+      const name = await H.waitFor(`fichier ${lang}.${fmt}`, () => fs.readdirSync(dlDir)
+        .find((f) => !before.has(f) && !f.endsWith('.crdownload') && f.endsWith(`.${fmt}`)) || false, { timeout: 10000 });
+      files[`${lang}.${fmt}`] = { name, data: fs.readFileSync(path.join(dlDir, name)) };
+    }
+    cdp.close();
+    const today = new Date().toISOString().slice(0, 10);
+    const names = Object.values(files).map((f) => f.name);
+    H.record('noms de fichiers : titre, langue, date', names.every((n) => new RegExp(`_(bilingue|francais|anglais)_${today}\\.\\w+$`).test(n)),
+      names.join(', '));
+    const txt = files['bilingue.txt'].data.toString('utf8');
+    const html = files['bilingue.html'].data.toString('utf8');
+    const srt = files['bilingue.srt'].data.toString('utf8');
+    const frTxt = files['fr.txt'].data.toString('utf8');
+    const enSrt = files['en.srt'].data.toString('utf8');
+    const pdfPath = path.join(dlDir, files['bilingue.pdf'].name);
+    const pdfText = execFileSync('pdftotext', ['-enc', 'UTF-8', pdfPath, '-']).toString();
+    H.record('TXT bilingue : phrases alternées anglais / français, horodatées', /\[\d\d:\d\d:\d\d\]\r\nEN : .+\r\nFR : .+/.test(txt));
+    H.record('TXT français seul, SRT anglais seul', /^\uFEFF?.+\r\n(.+\r\n)+\r\n\[\d\d:\d\d:\d\d\] /.test(frTxt) && !/EN : /.test(frTxt)
+      && /^\uFEFF?1\r\n\d\d:\d\d:\d\d,\d{3} --> /.test(enSrt));
+    H.record('HTML structuré, SRT bilingue horodaté', /<p class="src" lang="en">/.test(html) && /<p class="fr" lang="fr">/.test(html)
+      && /\d\d:\d\d:\d\d,\d{3} --> \d\d:\d\d:\d\d,\d{3}\r\n.+\n.+/.test(srt));
+    H.record('PDF lisible, avec les deux langues', /^%PDF-1\.4/.test(files['bilingue.pdf'].data.toString('latin1'))
+      && /EN .+\s+FR .+/.test(pdfText), `${files['bilingue.pdf'].data.length} octets`);
+
+    // Captures pour la documentation : fenêtre de l'extension et document HTML.
+    const capDir = path.join(OUT, 'captures');
+    fs.mkdirSync(capDir, { recursive: true });
+    popup = await S.popup();
+    await popup.evaluate(`document.getElementById("dlBox").open = true;
+      document.querySelector('section[aria-label="Vitesses"]').scrollIntoView(); return true;`);
+    await H.sleep(800);
+    await popup.screenshot(path.join(capDir, '7-vitesses-et-telechargement.png'));
+    const view = await S.ctx.newPage();
+    await view.setViewportSize({ width: 900, height: 700 });
+    await view.goto(`file://${path.join(dlDir, files['bilingue.html'].name)}`);
+    await view.screenshot({ path: path.join(capDir, '8-transcription-bilingue-html.png') });
+    await view.close();
+  } finally { await S.close(); }
 };
 
 // Captures d'écran pour le guide de test (lancé seulement si demandé :

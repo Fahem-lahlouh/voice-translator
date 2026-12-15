@@ -348,7 +348,7 @@ class LocalServer:
                 text = msg.get("text") or DEFAULT_TEST_SENTENCE
                 if voice not in VOICES:
                     raise ProtocolError("voix inconnue")
-                if not isinstance(rate, (int, float)) or isinstance(rate, bool) or not 0.6 <= rate <= 1.8:
+                if not isinstance(rate, (int, float)) or isinstance(rate, bool) or not 0.5 <= rate <= 1.8:
                     raise ProtocolError("vitesse invalide")
                 if not isinstance(text, str) or len(text) > MAX_TEST_TEXT:
                     raise ProtocolError("texte de test invalide")

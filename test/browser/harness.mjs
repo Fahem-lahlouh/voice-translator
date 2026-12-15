@@ -82,6 +82,24 @@ export function invokeExtension() {
 
 export const DEBUG_PORT = Number(process.env.CDP_PORT || 9333);
 
+// Connexion CDP au navigateur entier : sert à rediriger les téléchargements
+// (y compris ceux lancés depuis la vraie fenêtre de l'extension) vers un
+// dossier connu, avec leur vrai nom de fichier.
+export async function browserCdp() {
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)).json();
+  const ws = new WebSocket(webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP navigateur injoignable')); });
+  let id = 0;
+  const pending = new Map();
+  const events = [];
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); } else if (msg.method) events.push(msg);
+  };
+  const send = (method, params = {}) => new Promise((res) => { const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+  return { send, events, close: () => ws.close() };
+}
+
 export async function listTargets() {
   const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
   return res.json();

@@ -119,6 +119,36 @@ function toTab(tabId, msg) {
   chrome.tabs.sendMessage(tabId, { target: 'adapter', ...msg }).catch(() => {});
 }
 
+// --------------------------------------------------- vitesse de la vidéo
+
+// Exécutée DANS la page (tous les cadres) : change la vitesse des lecteurs
+// sans les arrêter. Chrome conserve la hauteur de la voix.
+function setPageMediaRate(rate) {
+  let n = 0;
+  for (const m of document.querySelectorAll('video, audio')) {
+    m.playbackRate = rate;
+    n += 1;
+  }
+  return n;
+}
+
+async function setVideoRate(tabId, rate) {
+  if (!Number.isInteger(tabId) || !(rate >= 0.5 && rate <= 2)) return { ok: false, error: 'Vitesse invalide.' };
+  const st = await currentState();
+  // Doublage en cours sur cet onglet : le document offscreen s'en charge
+  // (il tient compte d'une préparation en cours).
+  if (st.running && st.tabId === tabId) return toOffscreen('setVideoRate', { rate });
+  try {
+    const res = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true }, func: setPageMediaRate, args: [rate],
+    });
+    const found = res.reduce((n, r) => n + (r.result || 0), 0);
+    return found ? { ok: true } : { ok: false, error: 'Aucune vidéo trouvée sur cette page.' };
+  } catch (_) {
+    return { ok: false, error: 'Chrome ne permet pas de changer la vitesse sur cette page.' };
+  }
+}
+
 // ------------------------------------------------------------------ démarrage
 
 function captureErrorMessage(err) {
@@ -271,6 +301,9 @@ async function handle(msg, sender) {
     case 'ui:stop':
       if (!fromExtensionPage) return { ok: false };
       return stop();
+    case 'ui:setVideoRate':
+      if (!fromExtensionPage) return { ok: false };
+      return setVideoRate(msg.tabId, msg.rate);
     case 'ui:probe': // popup ouverte : vérifier la présence du serveur local
       if (!fromExtensionPage) return { ok: false };
       await ensureOffscreen();

@@ -77,8 +77,22 @@
       </label>
       <button type="button" id="testVoice">Tester</button>
     </div>
-    <label class="slider">Vitesse de la voix <output id="oRate" for="rate"></output>
-      <input type="range" id="rate" min="0.8" max="1.5" step="0.05">
+  </section>
+
+  <section aria-label="Vitesses">
+    <label class="slider">Vitesse de la vidéo <output id="oVideoRate" for="videoRate"></output>
+      <input type="range" id="videoRate" min="0.5" max="2" step="0.05">
+    </label>
+    <div class="presets" role="group" aria-label="Vitesses de la vidéo prédéfinies">
+      <button type="button" data-rate="0.5">0,5×</button>
+      <button type="button" data-rate="0.75">0,75×</button>
+      <button type="button" data-rate="1">1×</button>
+      <button type="button" data-rate="1.25">1,25×</button>
+      <button type="button" data-rate="1.5">1,5×</button>
+    </div>
+    <p id="videoRateInfo" class="hint" hidden></p>
+    <label class="slider">Vitesse de la voix française <output id="oRate" for="rate"></output>
+      <input type="range" id="rate" min="0.5" max="1.5" step="0.05">
     </label>
   </section>
 
@@ -107,6 +121,21 @@
   </section>
 
   <p id="libInfo" class="hint" hidden></p>
+
+  <details id="dlBox" class="download">
+    <summary>Télécharger la transcription</summary>
+    <p id="dlInfo" class="hint"></p>
+    <fieldset id="dlLangs">
+      <legend>Langue</legend>
+    </fieldset>
+    <div class="formats" role="group" aria-label="Format du fichier (le téléchargement commence au clic)">
+      <button type="button" data-fmt="txt" title="Texte simple">TXT</button>
+      <button type="button" data-fmt="html" title="Page structurée, agréable à lire">HTML</button>
+      <button type="button" data-fmt="pdf" title="Document prêt à consulter ou à imprimer">PDF</button>
+      <button type="button" data-fmt="srt" title="Sous-titres horodatés">SRT</button>
+    </div>
+    <p id="dlDone" class="hint" role="status" aria-live="polite"></p>
+  </details>
 
   <section class="subtitle-preview" aria-label="Dernière phrase traduite">
     <p id="lastFr" lang="fr"></p>

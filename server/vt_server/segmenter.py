@@ -94,6 +94,10 @@ class Segmenter:
         self.min_silence_s = min_silence_s
         self.soft_max_s = soft_max_s
         self.hard_max_s = hard_max_s
+        # Vidéo ralentie (0,5× → 2,0) : tous les silences sont étirés d'autant ;
+        # sans correction, chaque pause entre deux mots passerait pour une fin
+        # de phrase et les phrases seraient coupées en deux.
+        self.time_scale = 1.0
         self.min_speech_s = min_speech_s
         self.pre_frames = max(1, int(round(pre_roll_s / FRAME_S)))
         self.post_frames = max(1, int(round(post_roll_s / FRAME_S)))
@@ -161,11 +165,12 @@ class Segmenter:
         * passé la durée cible, la moindre micro-pause (≈ 0,12 s) suffit.
         """
         base = self.min_silence_s
-        if dur < 1.2:
-            return base
+        k = self.time_scale
+        if dur < 1.2 * k:
+            return base * k
         if dur < self.soft_max_s:
-            return min(base, 0.25)
-        return min(base, 0.12)
+            return min(base, 0.25) * k
+        return min(base, 0.12) * k
 
     def _step(self, frame: np.ndarray, p: float):
         self._n_frames += 1

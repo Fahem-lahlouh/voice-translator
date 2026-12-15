@@ -111,6 +111,12 @@ class TestDecoupage(unittest.TestCase):
         self.assertGreater(s._required_silence(1.0), s._required_silence(6.0))
         self.assertGreaterEqual(s._required_silence(12.0), 0.1)
 
+    def test_video_ralentie_silences_proportionnels(self):
+        normal, lent = self.seg(min_silence_s=0.5, soft_max_s=2.5), self.seg(min_silence_s=0.5, soft_max_s=5.0)
+        lent.time_scale = 2.0  # vidéo à 0,5× : tout dure deux fois plus longtemps
+        for d in (1.0, 2.0, 3.0):
+            self.assertAlmostEqual(lent._required_silence(2 * d), 2 * normal._required_silence(d))
+
 
 if __name__ == "__main__":
     unittest.main()

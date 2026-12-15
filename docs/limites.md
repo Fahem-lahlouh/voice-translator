@@ -97,3 +97,20 @@ Par ordre d'utilité estimée :
 * Calcul lent sur un portable (plusieurs minutes pour 10 min de vidéo) et
   mémoire importante (≈ 6,5 Go pour le modèle standard) : le doublage peut
   ralentir s'il tourne en même temps.
+
+## Vitesses et transcription téléchargée
+
+* La vitesse de la vidéo est imposée au lecteur de la page. Un lecteur qui
+  impose sa propre vitesse (rare) peut la remettre à 1× ; dans ce cas,
+  utilisez le réglage de vitesse du site.
+* En dehors d'un doublage en cours, la vitesse n'est appliquée qu'à la vidéo
+  de l'onglet où vous la changez ; elle est ensuite réappliquée au début de
+  chaque doublage.
+* Une voix française à 0,5× prend du retard sur une vidéo à vitesse normale :
+  ralentissez aussi la vidéo.
+* La transcription téléchargée ne contient que les passages déjà doublés
+  (enregistrés dans la bibliothèque). Si la bibliothèque est désactivée dans
+  les options, il n'y a rien à télécharger.
+* Le PDF utilise les polices standard (Helvetica) : les caractères hors
+  alphabet latin (rares dans un cours en anglais) y sont remplacés par « ? ».
+  Le TXT, le HTML et le SRT les conservent tous.

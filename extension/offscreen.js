@@ -180,6 +180,10 @@ async function handleCommand(msg) {
       return { ok: true, state: snapshot() };
     case 'start':
       return start(msg);
+    case 'setVideoRate': // réglage déplacé dans la fenêtre de l'extension
+      if (!state.running) return { ok: false };
+      applyVideoRate(msg.rate);
+      return { ok: true };
     case 'pause':
       return pause();
     case 'resume':
@@ -736,6 +740,7 @@ function onPageInfo() {
     currentVideo.title = cleanTitle(page.title);
   }
   state.library.title = currentVideo.title;
+  state.library.videoId = currentVideo.id;
   refreshVideo();
   const waiting = pendingSegments;
   pendingSegments = [];
@@ -914,6 +919,17 @@ function onPreparedVoice(header, pcm) {
 
 // ------------------------------------------------- préparation du doublage
 
+// Vitesse de la vidéo choisie par l'utilisateur. Pendant une préparation,
+// la vidéo est accélérée : la vitesse choisie sera rétablie à la fin.
+function applyVideoRate(rate) {
+  if (!(rate >= 0.5 && rate <= 2)) return;
+  if (prep) {
+    prep.userRate = rate;
+    return;
+  }
+  if (Math.abs((state.media.rate || 1) - rate) > 0.001) mediaCmd('setRate', { rate });
+}
+
 function mediaCmd(command, extra = {}) {
   if (state.tabId !== null) toSw('mediaCommand', { tabId: state.tabId, command, ...extra });
 }
@@ -1052,6 +1068,9 @@ function onMediaEvent(msg) {
       }
       if (msg.top) state.media.site = msg.site || 'generique';
       if (msg.rate) onRate(msg.rate);
+      // Nouveau lecteur (début du doublage, nouvelle leçon) : la vitesse
+      // choisie dans l'extension lui est appliquée.
+      if (msg.hasMedia) applyVideoRate(settings && settings.videoRate);
       toSw('subtitleConfig', { tabId: state.tabId, enabled: !!settings.subtitles });
       break;
     case 'seeked':

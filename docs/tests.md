@@ -298,6 +298,39 @@ réussies (tous les scénarios, y compris ceux des étapes précédentes).
 Bug trouvé par ce scénario et corrigé : la réponse « état des modèles » ne
 portait pas l'identifiant de requête, la page attendait indéfiniment.
 
+## 3 nonies. Vitesses et téléchargement de la transcription
+
+Tests JavaScript : 9 sur le téléchargement (choix de langue, noms de
+fichiers, TXT, SRT, HTML échappé, encodage du PDF, structure du PDF vérifiée
+octet par octet, lecture du PDF par `pdftotext`). Tests serveur : silences
+proportionnels à la vitesse de la vidéo.
+
+Scénario `vitesses` (vrai Chrome, vraie fenêtre de l'extension) : 10/10.
+
+* Vidéo passée à 0,5× pendant la lecture : appliquée en **≈ 110 ms**, sans
+  pause (1,01 s de vidéo lue en 2 s), doublage toujours actif.
+* Voix française à 0,5× acceptée par le serveur ; vitesses mémorisées ;
+  vitesse réappliquée automatiquement à la vidéo suivante.
+* Six fichiers téléchargés depuis la vraie fenêtre de l'extension (TXT,
+  HTML, PDF, SRT bilingues ; TXT français ; SRT anglais), noms
+  `titre_langue_date`, contenus vérifiés ; PDF relu par `pdftotext`.
+
+**Problème trouvé et corrigé.** À 0,5×, les silences entre les mots sont
+étirés et passaient pour des fins de phrase. Mesure sur l'extrait TIBCO
+ralenti (même audio, `atempo`) :
+
+| Vitesse | Avant correction | Après correction |
+| --- | --- | --- |
+| 1× | 27 phrases | 27 phrases |
+| 0,75× | 32 morceaux | 27 phrases |
+| 0,5× | 44 morceaux (« Faites glisser le HTT. Récepteur de touches… ») | 27 phrases, traduction identique à 1× |
+
+Les seuils de silence et de durée sont désormais multipliés par
+1 / vitesse (jusqu'à ×2).
+
+Suite complète de bout en bout après cette étape (hors résumés IA, dont le
+modèle n'était pas installé sur la machine de test) : **87/87**.
+
 ## 4. Vérifications de sécurité
 
 | Vérification | Méthode | Résultat |
